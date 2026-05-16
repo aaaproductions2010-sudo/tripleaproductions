@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Triple A Productions</title>
+
+  <style>
+    body {
+      font-family: Arial;
+      background: linear-gradient(135deg, #0f172a, #020617);
+      color: white;
+      text-align: center;
+      margin: 0;
+      animation: fadeIn 1s ease-in;
+    }
+
+    @keyframes fadeIn {
+      from {opacity: 0;}
+      to {opacity: 1;}
+    }
+
+    header {
+      padding: 20px;
+      background: rgba(30,41,59,0.8);
+      backdrop-filter: blur(10px);
+    }
+
+    h1 { color: #38bdf8; }
+
+    .box {
+      background: rgba(30,41,59,0.8);
+      backdrop-filter: blur(10px);
+      margin: 20px;
+      padding: 20px;
+      border-radius: 16px;
+      box-shadow: 0 0 20px rgba(0,0,0,0.3);
+      animation: fadeIn 1.5s ease-in;
+    }
+
+    .videos {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 15px;
+    }
+
+    .video {
+      background: #020617;
+      border-radius: 12px;
+      padding: 10px;
+      transition: 0.3s;
+    }
+
+    .video:hover {
+      transform: scale(1.05);
+    }
+
+    .video img {
+      width: 100%;
+      border-radius: 10px;
+    }
+
+    button {
+      padding:12px 24px;
+      font-size:18px;
+      background:linear-gradient(45deg, red, orange);
+      color:white;
+      border:none;
+      border-radius:10px;
+      cursor:pointer;
+    }
+
+    #progressBar {
+      height:25px;
+      width:0%;
+      background:linear-gradient(90deg,#38bdf8,#22c55e);
+      border-radius:10px;
+      box-shadow:0 0 20px #38bdf8;
+      transition:0.5s;
+    }
+
+    .liveBox {
+      border:2px solid red;
+      animation:pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0% {box-shadow:0 0 10px red;}
+      50% {box-shadow:0 0 25px red;}
+      100% {box-shadow:0 0 10px red;}
+    }
+
+    .stats {
+      display:flex;
+      justify-content:center;
+      gap:20px;
+      flex-wrap:wrap;
+    }
+
+    .stat {
+      background:#020617;
+      padding:15px;
+      border-radius:10px;
+      min-width:120px;
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <h1>🎮 Triple A Productions</h1>
+  <p>Average dudes posting good content weekly trying to get famous</p>
+  <p><b>👉 Please Like & Subscribe!</b></p>
+</header>
+
+<!-- LIVE -->
+<div class="box" id="liveSection" style="display:none;">
+  <h2>🔴 LIVE NOW</h2>
+  <iframe id="liveFrame" width="560" height="315"></iframe>
+</div>
+
+<!-- STATS -->
+<div class="box">
+  <h2>📊 Channel Stats</h2>
+  <div class="stats">
+    <div class="stat"><h3 id="subs">--</h3><p>Subscribers</p></div>
+    <div class="stat"><h3 id="views">--</h3><p>Views</p></div>
+    <div class="stat"><h3 id="videos">--</h3><p>Videos</p></div>
+  </div>
+</div>
+
+<!-- GOAL -->
+<div class="box">
+  <h2>🎯 Road to 1K</h2>
+  <p id="subCount">Loading...</p>
+  <div style="background:#334155; border-radius:10px; width:80%; margin:auto;">
+    <div id="progressBar"></div>
+  </div>
+</div>
+
+<!-- VIDEOS -->
+<div class="box">
+  <h2>🎥 Latest Videos</h2>
+  <div class="videos" id="videoContainer"></div>
+</div>
+
+<!-- SUB -->
+<div class="box">
+  <a href="https://www.youtube.com/channel/UCWs628-cstIgLIfqLEi7BbQ" target="_blank">
+    <button>Subscribe</button>
+  </a>
+</div>
+
+<script>
+const API_KEY = "AIzaSyDTjoJQ2V37FWhnUrTksVU-Fq2Nbuwxcck";
+const CHANNEL_ID = "UCWs628-cstIgLIfqLEi7BbQ";
+const GOAL = 1000;
+
+// LOAD CHANNEL STATS
+async function loadStats() {
+  const url = `https://www.googleapis.com/youtube/v3/channels?part=statistics&id=${CHANNEL_ID}&key=${API_KEY}`;
+  const res = await fetch(url);
+  const data = await res.json();
+
+  const stats = data.items[0].statistics;
+
+  const subs = parseInt(stats.subscriberCount);
+  document.getElementById("subs").innerText = subs;
+  document.getElementById("views").innerText = stats.viewCount;
+  document.getElementById("videos").innerText = stats.videoCount;
+
+  document.getElementById("subCount").innerText = `${subs} / ${GOAL}`;
+
+  const percent = Math.min((subs / GOAL) * 100, 100);
+  document.getElementById("progressBar").style.width = percent + "%";
+}
+
+// LOAD VIDEOS
+async function loadVideos() {
+  const url = `https://www.googleapis.com/youtube/v3/search?key=${API_KEY}&channelId=${CHANNEL_ID}&part=snippet,id&order=date&maxResults=6`;
+  const res = await fetch(url);
+  const data = await res.json();
+
+  const container = document.getElementById("videoContainer");
+  container.innerHTML = "";
+
+  data.items.forEach(item => {
+    if (item.id.videoId) {
+      const video = document.createElement("div");
+      video.className = "video";
+
+      video.innerHTML = `
+        <a href="https://www.youtube.com/watch?v=${item.id.videoId}" target="_blank">
+          <img src="${item.snippet.thumbnails.medium.url}">
+        </a>
+        <p>${item.snippet.title}</p>
+      `;
+
+      container.appendChild(video);
+    }
+  });
+}
+
+// LIVE CHECK
+async function checkLive() {
+  const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&channelId=${CHANNEL_ID}&eventType=live&type=video&key=${API_KEY}`;
+  const res = await fetch(url);
+  const data = await res.json();
+
+  if (data.items.length > 0) {
+    document.getElementById("liveSection").style.display = "block";
+    document.getElementById("liveSection").classList.add("liveBox");
+
+    document.getElementById("liveFrame").src =
+      `https://www.youtube.com/embed/${data.items[0].id.videoId}`;
+  }
+}
+
+// AUTO REFRESH
+setInterval(() => {
+  loadStats();
+  loadVideos();
+  checkLive();
+}, 30000);
+
+// INITIAL LOAD
+loadStats();
+loadVideos();
+checkLive();
+</script>
+
+</body>
+</html>
